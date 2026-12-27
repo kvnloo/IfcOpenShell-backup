@@ -16,6 +16,7 @@
 # You should have received a copy of the GNU General Public License
 # along with Bonsai.  If not, see <http://www.gnu.org/licenses/>.
 
+import json
 import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -34,6 +35,7 @@ import pytest
 from ifcopenshell.util.shape_builder import ShapeBuilder
 from mathutils import Vector
 
+import bonsai.bim.module.drawing.handler
 import bonsai.core.drawing
 import bonsai.core.tool
 import bonsai.tool as tool
@@ -1081,6 +1083,34 @@ class TestDrawingStyles(NewFile):
         self.drawing_styles.clear()
         bpy.ops.bim.reload_drawing_styles()
         assert len(self.drawing_styles) == 3
+
+    def test_activating_a_style_keeps_the_drawing_render_size(self):
+        self.setup_project_with_drawing()
+        assert (scene := bpy.context.scene) and (camera := scene.camera)
+        camera_props = tool.Drawing.get_camera_props(camera)
+        style = self.drawing_styles[camera_props.active_drawing_style_index]
+        assert '"scene.render.resolution_x": 1000' in style.raster_style  # Older styles saved it.
+        camera_props.width = 30
+        camera_props.height = 10
+        tool.Blender.force_depsgraph_update()
+        drawing_size = (scene.render.resolution_x, scene.render.resolution_y)
+        assert drawing_size[0] == 3 * drawing_size[1]
+        # Create Drawing reads the size right after activating, before this handler can restore it.
+        handlers = bpy.app.handlers.depsgraph_update_pre
+        handlers.remove(bonsai.bim.module.drawing.handler.depsgraph_update_pre_handler)
+        try:
+            bpy.ops.bim.activate_drawing_style()
+            assert (scene.render.resolution_x, scene.render.resolution_y) == drawing_size
+        finally:
+            handlers.append(bonsai.bim.module.drawing.handler.depsgraph_update_pre_handler)
+
+    def test_saving_a_style_leaves_out_the_render_size(self):
+        self.setup_project_with_drawing()
+        bpy.ops.bim.save_drawing_style(index="0")
+        raster_style = json.loads(self.drawing_styles[0].raster_style)
+        assert "scene.render.resolution_x" not in raster_style
+        assert "scene.render.resolution_y" not in raster_style
+        assert "scene.render.resolution_percentage" in raster_style
 
 
 class TestAddReferenceImage(NewFile):

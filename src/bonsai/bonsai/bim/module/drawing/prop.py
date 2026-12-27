@@ -387,7 +387,8 @@ class RasterStyleProperty(enum.Enum):
     SPACE_SHADING = "space.shading"
 
 
-RASTER_STYLE_PROPERTIES_EXCLUDE = ("scene.render.filepath",)
+# The render size follows the drawing's camera; a style setting it would change the drawing's frame.
+RASTER_STYLE_PROPERTIES_EXCLUDE = ("scene.render.filepath", "scene.render.resolution_x", "scene.render.resolution_y")
 
 
 class DocProperties(PropertyGroup):

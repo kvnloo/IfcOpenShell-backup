@@ -2988,8 +2988,11 @@ class ActivateDrawingStyle(bpy.types.Operator, tool.Ifc.Operator):
                 "scene.render.use_bake_user_scale",
             )
 
+            if path in RASTER_STYLE_PROPERTIES_EXCLUDE:
+                # Older styles saved these, but the drawing owns them.
+                skip = True
             # 25.11.07, Blender 5+
-            if path == "scene.render.engine" and value in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+            elif path == "scene.render.engine" and value in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
                 if value == "BLENDER_EEVEE_NEXT":
                     print(
                         f"Warning: Value 'BLENDER_EEVEE_NEXT' is outdated for property '{path}' "
